@@ -1,80 +1,62 @@
-import { useState } from "react";
+import { Field, inputClass } from "./FormField";
+import { GUEST_OPTIONS } from "../data/constants";
 
-export default function SearchForm({ onSearch }) {
-  const [form, setForm] = useState({
-    destination: "",
-    checkIn: "",
-    checkOut: "",
-    guests: 2,
-  });
-
-  function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
+export default function SearchForm({ value, onChange, onSubmit }) {
+  function update(field, val) {
+    onChange({ ...value, [field]: val });
   }
 
   function handleSubmit(e) {
     e.preventDefault();
-    onSearch?.(form);
+    onSubmit?.(value);
   }
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-4 shadow-xl shadow-slate-900/10 sm:p-6 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-end md:gap-3"
+      className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-4 shadow-xl shadow-slate-900/10 dark:bg-slate-900 sm:p-6 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-end md:gap-3"
     >
-      <label className="flex flex-col gap-1.5 text-left">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Destination
-        </span>
+      <Field label="Destination">
         <input
           type="text"
           placeholder="Where to?"
-          value={form.destination}
+          value={value.destination}
           onChange={(e) => update("destination", e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+          className={inputClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1.5 text-left">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Check-in
-        </span>
+      <Field label="Check-in">
         <input
           type="date"
-          value={form.checkIn}
+          value={value.checkIn}
           onChange={(e) => update("checkIn", e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+          className={inputClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1.5 text-left">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Check-out
-        </span>
+      <Field label="Check-out">
         <input
           type="date"
-          value={form.checkOut}
+          value={value.checkOut}
           onChange={(e) => update("checkOut", e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+          className={inputClass}
         />
-      </label>
+      </Field>
 
-      <label className="flex flex-col gap-1.5 text-left">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Guests
-        </span>
+      <Field label="Guests">
         <select
-          value={form.guests}
+          value={value.guests}
           onChange={(e) => update("guests", Number(e.target.value))}
-          className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+          className={inputClass}
         >
-          {[1, 2, 3, 4, 5, 6].map((n) => (
+          {GUEST_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n} guest{n > 1 ? "s" : ""}
             </option>
           ))}
         </select>
-      </label>
+      </Field>
 
       <button
         type="submit"

@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import Stepper from "../components/Stepper";
-import { getDestination } from "../data/destinations";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import Stepper from "../../components/Stepper";
+import { Field, inputClass } from "../../components/FormField";
+import { GUEST_OPTIONS } from "../../data/constants";
+import { getDestination } from "../../data/destinations";
+import { readPrefillParams } from "../../lib/searchParams";
+import { useTrips } from "../../hooks/useTrips";
 
 const STEPS = ["Trip details", "Traveler info", "Payment", "Confirmation"];
 
-const initialTrip = { checkIn: "", checkOut: "", guests: 2, roomType: "standard" };
 const initialTraveler = { firstName: "", lastName: "", email: "", phone: "" };
 const initialPayment = { cardName: "", cardNumber: "", expiry: "", cvc: "" };
 
@@ -15,15 +18,31 @@ const ROOM_TYPES = [
   { id: "suite", label: "Suite", multiplier: 1.8 },
 ];
 
+function buildInitialTrip(prefill) {
+  return {
+    checkIn: prefill?.checkIn || "",
+    checkOut: prefill?.checkOut || "",
+    guests: prefill?.guests || 2,
+    roomType: "standard",
+  };
+}
+
 export default function Booking() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const destination = getDestination(id);
+  const { addTrip } = useTrips();
 
   const [step, setStep] = useState(1);
-  const [trip, setTrip] = useState(initialTrip);
+  const [trip, setTrip] = useState(() => buildInitialTrip(readPrefillParams(searchParams)));
   const [traveler, setTraveler] = useState(initialTraveler);
   const [payment, setPayment] = useState(initialPayment);
   const [confirmation, setConfirmation] = useState(null);
+  const [tripError, setTripError] = useState("");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
 
   const nights = useMemo(() => {
     if (!trip.checkIn || !trip.checkOut) return 0;
@@ -38,7 +57,7 @@ export default function Booking() {
     : 0;
 
   if (!destination) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/destinations" replace />;
   }
 
   function next() {
@@ -50,6 +69,11 @@ export default function Booking() {
 
   function handleTripSubmit(e) {
     e.preventDefault();
+    if (nights <= 0) {
+      setTripError("Check-out must be after check-in.");
+      return;
+    }
+    setTripError("");
     next();
   }
 
@@ -60,33 +84,39 @@ export default function Booking() {
 
   function handlePaymentSubmit(e) {
     e.preventDefault();
-    setConfirmation({
+    const booking = {
       reference: `WF-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
       destination,
       trip,
       traveler,
       total,
-    });
+      bookedAt: new Date().toISOString(),
+    };
+    setConfirmation(booking);
+    addTrip(booking);
     next();
   }
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <Link to="/" className="text-sm font-medium text-sky-600 hover:underline">
+      <Link
+        to="/destinations"
+        className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
+      >
         ← Back to destinations
       </Link>
 
-      <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+      <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
         <img
           src={destination.image}
           alt={destination.name}
           className="h-32 w-full rounded-xl object-cover sm:h-20 sm:w-28"
         />
         <div>
-          <h1 className="text-lg font-bold text-slate-900">
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
             {destination.name}, {destination.country}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {destination.duration} · from ${destination.price} / person
           </p>
         </div>
@@ -96,9 +126,14 @@ export default function Booking() {
         <Stepper steps={STEPS} currentStep={step} />
       </div>
 
-      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
         {step === 1 && (
-          <TripDetailsStep trip={trip} setTrip={setTrip} onSubmit={handleTripSubmit} />
+          <TripDetailsStep
+            trip={trip}
+            setTrip={setTrip}
+            error={tripError}
+            onSubmit={handleTripSubmit}
+          />
         )}
 
         {step === 2 && (
@@ -127,20 +162,23 @@ export default function Booking() {
   );
 }
 
-function TripDetailsStep({ trip, setTrip, onSubmit }) {
+const todayISO = new Date().toISOString().slice(0, 10);
+
+function TripDetailsStep({ trip, setTrip, error, onSubmit }) {
   function update(field, value) {
     setTrip((t) => ({ ...t, [field]: value }));
   }
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <h2 className="text-lg font-semibold text-slate-900">Trip details</h2>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Trip details</h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Check-in">
           <input
             required
             type="date"
+            min={todayISO}
             value={trip.checkIn}
             onChange={(e) => update("checkIn", e.target.value)}
             className={inputClass}
@@ -150,6 +188,7 @@ function TripDetailsStep({ trip, setTrip, onSubmit }) {
           <input
             required
             type="date"
+            min={trip.checkIn || todayISO}
             value={trip.checkOut}
             onChange={(e) => update("checkOut", e.target.value)}
             className={inputClass}
@@ -161,7 +200,7 @@ function TripDetailsStep({ trip, setTrip, onSubmit }) {
             onChange={(e) => update("guests", Number(e.target.value))}
             className={inputClass}
           >
-            {[1, 2, 3, 4, 5, 6].map((n) => (
+            {GUEST_OPTIONS.map((n) => (
               <option key={n} value={n}>
                 {n} guest{n > 1 ? "s" : ""}
               </option>
@@ -183,6 +222,8 @@ function TripDetailsStep({ trip, setTrip, onSubmit }) {
         </Field>
       </div>
 
+      {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
+
       <StepActions submitLabel="Continue" />
     </form>
   );
@@ -195,7 +236,7 @@ function TravelerInfoStep({ traveler, setTraveler, onSubmit, onBack }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <h2 className="text-lg font-semibold text-slate-900">Traveler info</h2>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Traveler info</h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="First name">
@@ -248,14 +289,14 @@ function PaymentStep({ payment, setPayment, total, nights, onSubmit, onBack }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
-      <h2 className="text-lg font-semibold text-slate-900">Payment</h2>
+      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Payment</h2>
 
-      <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+      <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
         <div className="flex justify-between">
           <span>Trip length</span>
-          <span className="font-medium text-slate-900">{nights} nights</span>
+          <span className="font-medium text-slate-900 dark:text-white">{nights} nights</span>
         </div>
-        <div className="mt-1 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
+        <div className="mt-1 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900 dark:border-slate-700 dark:text-white">
           <span>Total due</span>
           <span>${total.toLocaleString()}</span>
         </div>
@@ -317,21 +358,23 @@ function ConfirmationStep({ confirmation }) {
 
   return (
     <div className="flex flex-col items-center gap-6 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
         ✓
       </div>
 
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Booking confirmed!</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Booking confirmed!</h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           A confirmation email is on its way to {traveler.email}.
         </p>
       </div>
 
-      <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-5 text-left text-sm">
-        <div className="flex justify-between border-b border-slate-200 pb-3">
-          <span className="text-slate-500">Booking reference</span>
-          <span className="font-mono font-semibold text-slate-900">{reference}</span>
+      <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-5 text-left text-sm dark:border-slate-800 dark:bg-slate-800">
+        <div className="flex justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
+          <span className="text-slate-500 dark:text-slate-400">Booking reference</span>
+          <span className="font-mono font-semibold text-slate-900 dark:text-white">
+            {reference}
+          </span>
         </div>
         <div className="mt-3 space-y-2">
           <Row label="Destination" value={`${destination.name}, ${destination.country}`} />
@@ -343,7 +386,7 @@ function ConfirmationStep({ confirmation }) {
       </div>
 
       <Link
-        to="/"
+        to="/destinations"
         className="w-full rounded-lg bg-sky-600 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-sky-700 sm:w-auto sm:px-8"
       >
         Back to destinations
@@ -355,20 +398,9 @@ function ConfirmationStep({ confirmation }) {
 function Row({ label, value }) {
   return (
     <div className="flex justify-between">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium text-slate-900">{value}</span>
+      <span className="text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="font-medium text-slate-900 dark:text-white">{value}</span>
     </div>
-  );
-}
-
-function Field({ label, children, className = "" }) {
-  return (
-    <label className={`flex flex-col gap-1.5 text-left ${className}`}>
-      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </span>
-      {children}
-    </label>
   );
 }
 
@@ -379,7 +411,7 @@ function StepActions({ submitLabel, onBack }) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Back
         </button>
@@ -395,6 +427,3 @@ function StepActions({ submitLabel, onBack }) {
     </div>
   );
 }
-
-const inputClass =
-  "rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100";

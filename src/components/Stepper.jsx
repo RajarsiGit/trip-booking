@@ -14,15 +14,17 @@ export default function Stepper({ steps, currentStep }) {
                   state === "done"
                     ? "bg-sky-600 text-white"
                     : state === "active"
-                      ? "bg-sky-600 text-white ring-4 ring-sky-100"
-                      : "bg-slate-100 text-slate-400"
+                      ? "bg-sky-600 text-white ring-4 ring-sky-100 dark:ring-sky-900/40"
+                      : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
                 }`}
               >
                 {state === "done" ? "✓" : stepNum}
               </span>
               <span
                 className={`hidden text-sm font-medium sm:block ${
-                  state === "upcoming" ? "text-slate-400" : "text-slate-900"
+                  state === "upcoming"
+                    ? "text-slate-400 dark:text-slate-500"
+                    : "text-slate-900 dark:text-white"
                 }`}
               >
                 {label}
@@ -31,7 +33,7 @@ export default function Stepper({ steps, currentStep }) {
             {stepNum !== steps.length && (
               <div
                 className={`h-0.5 flex-1 rounded transition ${
-                  state === "done" ? "bg-sky-600" : "bg-slate-100"
+                  state === "done" ? "bg-sky-600" : "bg-slate-100 dark:bg-slate-800"
                 }`}
               />
             )}
