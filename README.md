@@ -1,6 +1,6 @@
 # Wayfarer — Travel Booking UI
 
-A travel booking front end built with React, Tailwind CSS, and Vite: search and filter destinations, save favorites, walk through a multi-step booking flow, and revisit past bookings — all client-side with static mock data (no backend, no real payments).
+A travel booking front end built with React, Tailwind CSS, and Vite: search and filter destinations, save favorites, walk through a multi-step booking flow, and revisit past bookings — all client-side with static mock data (no real payments). The one exception is `/compare`, a small multi-source comparison page backed by a minimal API (see below).
 
 ## Features
 
@@ -12,6 +12,8 @@ A travel booking front end built with React, Tailwind CSS, and Vite: search and 
 - **Booking flow** (`/booking/:id`) — 4-step wizard (trip details → traveler info → payment → confirmation) with a progress stepper, date validation (no past dates, check-out must be after check-in), and prefill from your search (dates/guests carry through via URL query params)
 - **My trips** (`/trips`) — completed bookings are saved to `localStorage` and listed here
 - **Company/support/legal pages** — About, Careers, Press, Help center, Contact, Cancellations, Privacy, Terms, and Cookies, linked from the footer
+- **Compare across sites** (`/compare`) — searches MakeMyTrip, Goibibo, Agoda, and Booking.com in parallel via a small backend, each showing its own live loading/success/error state. All four are currently mock adapters (see [Multi-source compare](#multi-source-compare) below) — no real API access exists for any of them yet
+- **Localized currency** — every price is converted to the visitor's local currency (detected from browser locale) via a static approximate exchange-rate table, not just reformatted
 - **Dark mode** — manual toggle in the navbar, defaults to system preference, persisted to `localStorage`
 - **Scroll reset** — every route change (and each booking-wizard step) scrolls back to the top instead of preserving the previous position
 - **404 page** — unmatched routes redirect to a proper not-found page instead of a blank screen
@@ -24,13 +26,15 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:5173`.
+The app runs at `http://localhost:5173`. To also get results on `/compare`, run the API alongside it (see Scripts) — otherwise that page will show a "couldn't reach the provider API" error.
 
 ## Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server with HMR |
+| `npm run dev` | Start the Vite dev server with HMR only |
+| `npm run server` | Start the mock provider API only (port 4000), for local dev |
+| `npm run dev:all` | Run both together — needed for `/compare` to return results locally |
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
@@ -59,13 +63,29 @@ src/
     company/           About.jsx, Careers.jsx, Press.jsx
     support/           HelpCenter.jsx, Contact.jsx, Cancellations.jsx
     legal/             Privacy.jsx, Terms.jsx, Cookies.jsx
+    compare/           Compare.jsx ("/compare")
   data/          destinations.js (static data + getDestination(id)), constants.js
   hooks/         useWishlist, useTrips, useDarkMode — each backed by localStorage
   lib/           storage.js (localStorage read/write helpers),
-                 searchParams.js (search/booking-prefill query-param helpers)
+                 searchParams.js (search/booking-prefill query-param helpers),
+                 currency.js (locale-aware currency conversion + formatting),
+                 api.js (fetch helpers for the provider API)
+
+server/          Express app (server/index.js) for local dev — GET /api/providers,
+                 GET /api/search/:providerId — plus server/providers/<id>.js adapters
+                 and server/mockListings.js (deterministic mock data generator)
+
+api/             Vercel serverless functions for production — providers.js and
+                 search/[providerId].js — reuse the same server/providers/ logic
 ```
 
 See `CLAUDE.md` for more detail on the architecture and conventions.
+
+## Multi-source compare
+
+`/compare` searches multiple travel sites in parallel and shows each one's results side by side. **None of MakeMyTrip, Goibibo, Agoda, or Booking.com currently have real API access wired up** — none of these sites offer a public developer API, and this project deliberately does not scrape them. Instead, each source is a swappable adapter in `server/providers/` returning deterministic mock data, clearly labeled as such in the UI, so real credentials can be dropped in later without changing the frontend or the API contract.
+
+Locally, this runs via a small Express app (`npm run server` / `npm run dev:all`). In production on Vercel, the same provider logic is exposed instead via serverless functions under `api/` (`api/providers.js`, `api/search/[providerId].js`), since Vercel doesn't run a long-lived Express process. `vercel.json` rewrites non-`/api` paths to `/index.html` so React Router's client-side routes resolve correctly on direct load or refresh.
 
 ## Data & persistence
 
