@@ -5,6 +5,7 @@ import { Field, inputClass } from "../../components/FormField";
 import { GUEST_OPTIONS } from "../../data/constants";
 import { getDestination } from "../../data/destinations";
 import { readPrefillParams } from "../../lib/searchParams";
+import { formatCurrency } from "../../lib/currency";
 import { useTrips } from "../../hooks/useTrips";
 
 const STEPS = ["Trip details", "Traveler info", "Payment", "Confirmation"];
@@ -117,7 +118,7 @@ export default function Booking() {
             {destination.name}, {destination.country}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {destination.duration} · from ${destination.price} / person
+            {destination.duration} · from {formatCurrency(destination.price)} / person
           </p>
         </div>
       </div>
@@ -298,7 +299,7 @@ function PaymentStep({ payment, setPayment, total, nights, onSubmit, onBack }) {
         </div>
         <div className="mt-1 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900 dark:border-slate-700 dark:text-white">
           <span>Total due</span>
-          <span>${total.toLocaleString()}</span>
+          <span>{formatCurrency(total)}</span>
         </div>
       </div>
 
@@ -348,7 +349,7 @@ function PaymentStep({ payment, setPayment, total, nights, onSubmit, onBack }) {
         </Field>
       </div>
 
-      <StepActions submitLabel={`Pay $${total.toLocaleString()}`} onBack={onBack} />
+      <StepActions submitLabel={`Pay ${formatCurrency(total)}`} onBack={onBack} />
     </form>
   );
 }
@@ -381,7 +382,7 @@ function ConfirmationStep({ confirmation }) {
           <Row label="Dates" value={`${trip.checkIn} → ${trip.checkOut}`} />
           <Row label="Guests" value={String(trip.guests)} />
           <Row label="Traveler" value={`${traveler.firstName} ${traveler.lastName}`} />
-          <Row label="Total paid" value={`$${total.toLocaleString()}`} />
+          <Row label="Total paid" value={formatCurrency(total)} />
         </div>
       </div>
 

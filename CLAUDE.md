@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-- `npm run dev` — start the Vite dev server (HMR)
+- `npm run dev` — start the Vite dev server (HMR) only
+- `npm run server` — start the Express mock-provider API only (port 4000)
+- `npm run dev:all` — run both concurrently; needed for the `/compare` page to return results
 - `npm run build` — production build to `dist/`
 - `npm run preview` — serve the production build locally
 - `npm run lint` — run oxlint (not ESLint) using `.oxlintrc.json`
@@ -13,7 +15,9 @@ There is no test suite configured in this project.
 
 ## Architecture
 
-React 19 + Vite + React Router 7 + Tailwind CSS v4, all client-side with no backend — trip/destination data is a static in-memory array, and "booking" is a simulated multi-step form with no persistence or real payment processing.
+React 19 + Vite + React Router 7 + Tailwind CSS v4. The core app (destinations, booking) is still fully client-side with no backend — trip/destination data is a static in-memory array, and "booking" is a simulated multi-step form with no persistence or real payment processing. The one exception is the `/compare` page (see below), which talks to a small Express backend.
+
+**Multi-source compare (`/compare`, `server/`)**: a minimal Express app (`server/index.js`, run via `npm run server`) exposes `GET /api/providers` and `GET /api/search/:providerId`. Vite's dev server proxies `/api/*` to it (`vite.config.js`) so the frontend can call same-origin paths without CORS issues. Each source lives in `server/providers/<id>.js` and exports `{ id, label, homepage, search(query) }` — `server/providers/index.js` is the registry; add a new source by dropping in a file and listing it there. **None of the current providers (MakeMyTrip, Goibibo, Agoda, Booking.com) are wired to a real API** — none of these sites offer a public developer API, and this project does not scrape them (against ToS, and not something to build here). `server/mockListings.js` generates deterministic, seeded placeholder listings per provider+query instead, clearly labeled as mock data in the UI. If real credentials are ever obtained (e.g. Agoda's or Booking.com's affiliate/partner APIs), replace the body of the relevant provider's `search()` — the contract and the frontend consuming it stay the same. `src/pages/compare/Compare.jsx` fires one request per provider independently (not one combined call), so each source's panel shows its own loading/success/error state.
 
 **Tailwind v4 setup**: styling is wired through the `@tailwindcss/vite` plugin in `vite.config.js`, not PostCSS. There is no `tailwind.config.js` — theme/config lives CSS-first via `@import "tailwindcss"` at the top of `src/index.css`.
 
@@ -25,6 +29,7 @@ React 19 + Vite + React Router 7 + Tailwind CSS v4, all client-side with no back
 - `destinations/` — `Destinations.jsx` (`/destinations`, the searchable/filterable grid) and `DestinationDetail.jsx` (`/destinations/:id`)
 - `booking/` — `Booking.jsx` (`/booking/:id`) and `MyTrips.jsx` (`/trips`)
 - `company/`, `support/`, `legal/` — the nine static footer pages (About/Careers/Press, Help center/Contact/Cancellations, Privacy/Terms/Cookies), one route each, all built on the shared `src/components/StaticPage.jsx` shell
+- `compare/` — `Compare.jsx` (`/compare`), the multi-source mock comparison page
 
 Pages nested one level deeper than `src/pages/` import from `components`/`data`/`hooks`/`lib` via `../../`, not `../`.
 

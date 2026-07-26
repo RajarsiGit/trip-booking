@@ -6,6 +6,7 @@ import Destinations from "./pages/destinations/Destinations";
 import DestinationDetail from "./pages/destinations/DestinationDetail";
 import Booking from "./pages/booking/Booking";
 import MyTrips from "./pages/booking/MyTrips";
+import Compare from "./pages/compare/Compare";
 import About from "./pages/company/About";
 import Careers from "./pages/company/Careers";
 import Press from "./pages/company/Press";
@@ -28,6 +29,7 @@ function App() {
           <Route path="/destinations/:id" element={<DestinationDetail />} />
           <Route path="/booking/:id" element={<Booking />} />
           <Route path="/trips" element={<MyTrips />} />
+          <Route path="/compare" element={<Compare />} />
           <Route path="/about" element={<About />} />
           <Route path="/careers" element={<Careers />} />
           <Route path="/press" element={<Press />} />

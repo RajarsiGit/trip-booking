@@ -31,6 +31,12 @@ export default function Navbar() {
           >
             My trips
           </Link>
+          <Link
+            to="/compare"
+            className="text-sm font-medium text-slate-600 transition hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-400"
+          >
+            Compare
+          </Link>
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
@@ -75,6 +81,13 @@ export default function Navbar() {
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               My trips
+            </Link>
+            <Link
+              to="/compare"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Compare
             </Link>
             <div className="mt-2 flex gap-2 px-3">
               <button className="flex-1 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300">
