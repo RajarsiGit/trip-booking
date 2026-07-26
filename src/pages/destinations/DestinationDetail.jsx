@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { getDestination } from "../../data/destinations";
-import { formatCurrency } from "../../lib/currency";
+import { localizePrice } from "../../lib/currency";
 
 export default function DestinationDetail() {
   const { id } = useParams();
@@ -49,7 +49,7 @@ export default function DestinationDetail() {
 
         <div className="w-full shrink-0 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:w-56">
           <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            {formatCurrency(price)}
+            {localizePrice(price)}
             <span className="text-sm font-normal text-slate-400 dark:text-slate-500">
               {" "}
               /person

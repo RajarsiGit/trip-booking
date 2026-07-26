@@ -1,6 +1,6 @@
 import { inputClass } from "./FormField";
 import { RATING_OPTIONS, SORT_OPTIONS } from "../data/constants";
-import { formatCurrency } from "../lib/currency";
+import { localizePrice } from "../lib/currency";
 
 export default function FilterBar({ filters, onChange, maxPossiblePrice }) {
   function update(field, value) {
@@ -45,7 +45,7 @@ export default function FilterBar({ filters, onChange, maxPossiblePrice }) {
 
       <label className="flex min-w-[180px] flex-1 flex-col gap-1.5 text-left">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          Max price: {formatCurrency(filters.maxPrice)}/person
+          Max price: {localizePrice(filters.maxPrice)}/person
         </span>
         <input
           type="range"

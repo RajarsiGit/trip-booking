@@ -1,7 +1,7 @@
 import { useState } from "react";
 import SearchForm from "../../components/SearchForm";
 import { fetchProviders, searchProvider } from "../../lib/api";
-import { formatCurrency } from "../../lib/currency";
+import { localizePrice } from "../../lib/currency";
 
 const initialSearch = { destination: "", checkIn: "", checkOut: "", guests: 2 };
 
@@ -67,7 +67,9 @@ export default function Compare() {
       <div className="mb-8 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
         These results are placeholder mock data, not live listings — none of these providers
         have a public API this app is connected to yet. Each source below is a swappable
-        adapter (see <code>server/providers/</code>) ready for real credentials later.
+        adapter (see <code>server/providers/</code>) ready for real credentials later. Prices
+        are also converted to your local currency using static approximate exchange rates, not
+        live FX data.
       </div>
 
       <SearchForm value={search} onChange={setSearch} onSubmit={handleSearch} />
@@ -128,7 +130,7 @@ function ProviderPanel({ provider, panel }) {
                   ★ {listing.rating} · {listing.reviews} reviews
                 </span>
                 <span className="font-semibold text-slate-900 dark:text-white">
-                  {formatCurrency(listing.pricePerNight, listing.currency)}/night
+                  {localizePrice(listing.pricePerNight, listing.currency)}/night
                 </span>
               </div>
             </li>

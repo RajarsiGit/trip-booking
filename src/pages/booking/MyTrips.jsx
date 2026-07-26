@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTrips } from "../../hooks/useTrips";
-import { formatCurrency } from "../../lib/currency";
+import { localizePrice } from "../../lib/currency";
 
 export default function MyTrips() {
   const { trips } = useTrips();
@@ -46,7 +46,7 @@ export default function MyTrips() {
                   {booking.trip.guests > 1 ? "s" : ""}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                  {formatCurrency(booking.total)} total
+                  {localizePrice(booking.total)} total
                 </p>
               </div>
             </li>

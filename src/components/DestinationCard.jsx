@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { buildPrefillParams } from "../lib/searchParams";
-import { formatCurrency } from "../lib/currency";
+import { localizePrice } from "../lib/currency";
 
 export default function DestinationCard({ destination, search, isSaved, onToggleSave }) {
   const { id, name, country, image, price, rating, reviews, duration, tag, description } =
@@ -65,7 +65,7 @@ export default function DestinationCard({ destination, search, isSaved, onToggle
           </div>
           <div className="text-right">
             <div className="text-lg font-bold text-slate-900 dark:text-white">
-              {formatCurrency(price)}
+              {localizePrice(price)}
               <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
                 {" "}
                 /person
